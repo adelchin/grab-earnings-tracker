@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f5">
+  <title>Grab Driver Earnings Tracker</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="page-shell header-content">
+      <a class="brand" href="#" aria-label="Grab earnings tracker home">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <span>Driver earnings</span>
+      </a>
+      <p class="header-caption">Your daily numbers, all in one place</p>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">PERSONAL TRACKER</p>
+        <h1 id="page-title">Earnings overview</h1>
+        <p class="intro-copy">Track what you bring home after the costs of driving.</p>
+      </div>
+      <form class="target-card" id="target-form">
+        <label for="daily-target">Daily net target</label>
+        <div class="target-input-wrap">
+          <span aria-hidden="true">RM</span>
+          <input id="daily-target" name="target" type="number" min="0" step="0.01" inputmode="decimal" required>
+          <button class="button button-small" type="submit">Save</button>
+        </div>
+        <p class="field-message" id="target-message" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <p class="notice" id="app-message" role="status" aria-live="polite"></p>
+
+    <section class="summary-grid" aria-label="Earnings summaries">
+      <article class="summary-card">
+        <div class="summary-heading">
+          <div>
+            <p class="eyebrow">MONDAY – SUNDAY</p>
+            <h2>This week</h2>
+          </div>
+          <span class="summary-icon" aria-hidden="true">W</span>
+        </div>
+        <p class="summary-value" id="week-net">RM0.00</p>
+        <p class="summary-detail" id="week-detail">0 driving hours · 0 days</p>
+        <p class="summary-rate" id="week-rate">Net/hour unavailable</p>
+      </article>
+      <article class="summary-card">
+        <div class="summary-heading">
+          <div>
+            <p class="eyebrow">CALENDAR MONTH</p>
+            <h2>This month</h2>
+          </div>
+          <span class="summary-icon summary-icon-month" aria-hidden="true">M</span>
+        </div>
+        <p class="summary-value" id="month-net">RM0.00</p>
+        <p class="summary-detail" id="month-detail">0 driving hours · 0 days</p>
+        <p class="summary-rate" id="month-rate">Net/hour unavailable</p>
+      </article>
+    </section>
+
+    <div class="content-grid">
+      <section class="panel entry-panel" aria-labelledby="entry-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">DAILY LOG</p>
+            <h2 id="entry-heading">Add an entry</h2>
+          </div>
+        </div>
+        <form id="entry-form" novalidate>
+          <input id="entry-id" name="id" type="hidden">
+          <div class="form-grid">
+            <div class="field field-full">
+              <label for="entry-date">Date</label>
+              <input id="entry-date" name="date" type="date" required>
+            </div>
+            <div class="field">
+              <label for="gross">Gross earnings <span>(RM)</span></label>
+              <input id="gross" name="gross" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" required>
+            </div>
+            <div class="field">
+              <label for="hours">Hours driven</label>
+              <input id="hours" name="hours" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" required>
+            </div>
+            <div class="field">
+              <label for="petrol">Petrol cost <span>(RM)</span></label>
+              <input id="petrol" name="petrol" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" required>
+            </div>
+            <div class="field">
+              <label for="rental">Car rental <span>(RM)</span></label>
+              <input id="rental" name="rental" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" required>
+            </div>
+            <div class="field field-full">
+              <label for="other">Other expenses <span>(RM)</span></label>
+              <input id="other" name="other" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" required>
+            </div>
+          </div>
+          <p class="form-error" id="entry-error" role="alert"></p>
+          <div class="form-actions">
+            <button class="button" id="submit-entry" type="submit">Save entry</button>
+            <button class="button button-quiet" id="cancel-edit" type="button" hidden>Cancel edit</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel history-panel" aria-labelledby="history-heading">
+        <div class="section-heading history-heading">
+          <div>
+            <p class="eyebrow">YOUR RECORDS</p>
+            <h2 id="history-heading">Daily history</h2>
+          </div>
+          <div class="history-tools">
+            <span class="entry-count" id="entry-count">0 entries</span>
+            <button class="button button-small export-button" id="export-csv" type="button" disabled>Export CSV</button>
+          </div>
+        </div>
+        <div class="history-list" id="history-list" aria-live="polite"></div>
+      </section>
+    </div>
+    <p class="privacy-note">Your entries are saved only in this browser on this device.</p>
+  </main>
+</body>
+</html>
