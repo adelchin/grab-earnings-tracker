@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en-MY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f5">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Grab Driver Earnings</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="page-shell header-content">
+      <a class="brand" href="./" aria-label="Grab earnings tracker home">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <span>Driver earnings</span>
+      </a>
+      <div class="header-meta">
+        <p class="header-caption">Your daily numbers, all in one place</p>
+        <span class="role-badge" id="user-role" hidden></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">SHARED EARNINGS</p>
+        <h1>Earnings overview</h1>
+        <p class="intro-copy">A clear view of your driving income and costs.</p>
+      </div>
+      <p class="timezone-note">Dates use Malaysia time</p>
+    </section>
+
+    <p class="notice" id="app-message" role="status" aria-live="polite">Checking your access…</p>
+
+    <section class="access-state panel" id="access-state" aria-labelledby="access-heading">
+      <h2 id="access-heading">Checking access</h2>
+      <p id="access-message">Connecting securely to your earnings account.</p>
+    </section>
+
+    <div id="app-shell" hidden>
+      <section class="panel dashboard-panel" aria-labelledby="dashboard-heading">
+        <div class="dashboard-heading">
+          <div>
+            <p class="eyebrow">EARNINGS DASHBOARD</p>
+            <h2 id="dashboard-heading">Your earnings</h2>
+          </div>
+          <div class="dashboard-controls">
+            <label>
+              <span class="visually-hidden">Summary period</span>
+              <select id="period-select">
+                <option value="day">Daily</option>
+                <option value="week">Weekly</option>
+                <option value="month">Monthly</option>
+              </select>
+            </label>
+            <label>
+              <span class="visually-hidden">Date to view</span>
+              <input id="dashboard-date" type="date" required>
+            </label>
+          </div>
+        </div>
+        <p class="period-caption" id="period-caption"></p>
+
+        <div class="metric-grid" aria-live="polite">
+          <article class="metric-card">
+            <p>Gross income</p>
+            <strong id="metric-gross">—</strong>
+          </article>
+          <article class="metric-card">
+            <p>Expenses</p>
+            <strong id="metric-expenses">—</strong>
+            <small id="metric-expense-detail"></small>
+          </article>
+          <article class="metric-card metric-net">
+            <p>Net income</p>
+            <strong id="metric-net">—</strong>
+          </article>
+          <article class="metric-card">
+            <p>Driving hours</p>
+            <strong id="metric-hours">—</strong>
+          </article>
+          <article class="metric-card">
+            <p>Net per hour</p>
+            <strong id="metric-rate">—</strong>
+          </article>
+        </div>
+
+        <section class="target-progress" aria-labelledby="target-heading">
+          <div class="target-progress-heading">
+            <div>
+              <h3 id="target-heading">RM333 daily target</h3>
+              <p id="target-detail">Progress for the selected period</p>
+            </div>
+            <strong id="target-progress-value">—</strong>
+          </div>
+          <progress
+            class="progress-track"
+            id="target-progress-bar"
+            max="100"
+            value="0"
+            aria-label="Progress toward the RM333 daily target"
+          >0%</progress>
+        </section>
+        <p class="last-updated" id="last-updated"></p>
+      </section>
+
+      <section class="panel entry-panel" id="driver-panel" aria-labelledby="entry-heading" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">DAILY LOG</p>
+            <h2 id="entry-heading">Add an entry</h2>
+          </div>
+        </div>
+        <p class="panel-copy">Your changes stay as a local draft until you save them to the cloud.</p>
+        <form id="entry-form" novalidate>
+          <div class="form-grid">
+            <div class="field field-full">
+              <label for="entry-date">Work date</label>
+              <input id="entry-date" name="work_date" type="date" required>
+            </div>
+            <div class="field">
+              <label for="gross">Gross income <span>(RM)</span></label>
+              <input id="gross" name="gross" type="number" min="0" max="90071992547409" step="0.01" inputmode="decimal" placeholder="0.00" required>
+            </div>
+            <div class="field">
+              <label for="hours">Driving hours</label>
+              <input id="hours" name="hours" type="number" min="0" max="24" step="0.01" inputmode="decimal" placeholder="0.00" required>
+            </div>
+            <div class="field">
+              <label for="petrol">Petrol <span>(RM)</span></label>
+              <input id="petrol" name="petrol" type="number" min="0" max="90071992547409" step="0.01" inputmode="decimal" placeholder="0.00" required>
+            </div>
+            <div class="field">
+              <label for="rental">Car rental <span>(RM)</span></label>
+              <input id="rental" name="rental" type="number" min="0" max="90071992547409" step="0.01" inputmode="decimal" placeholder="0.00" required>
+            </div>
+            <div class="field field-full">
+              <label for="other">Other expenses <span>(RM)</span></label>
+              <input id="other" name="other" type="number" min="0" max="90071992547409" step="0.01" inputmode="decimal" placeholder="0.00" required>
+            </div>
+          </div>
+          <p class="draft-note" id="draft-note" aria-live="polite">Unsaved drafts are kept in this browser on this device.</p>
+          <p class="form-error" id="entry-error" role="alert"></p>
+          <div class="form-actions">
+            <button class="button" id="submit-entry" type="submit">Save to cloud</button>
+            <button class="button button-quiet" id="retry-save" type="button" hidden>Retry cloud save</button>
+            <button class="button button-quiet" id="cancel-edit" type="button" hidden>Cancel edit</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel history-panel" aria-labelledby="history-heading">
+        <div class="section-heading history-heading">
+          <div>
+            <p class="eyebrow">SAVED RECORDS</p>
+            <h2 id="history-heading">Earnings history</h2>
+          </div>
+          <span class="entry-count" id="entry-count">—</span>
+        </div>
+        <div class="history-list" id="history-list" aria-live="polite"></div>
+      </section>
+      <p class="privacy-note">Cloud-saved records are available to your authorized account. Unsaved drafts remain in this browser only.</p>
+    </div>
+  </main>
+</body>
+</html>

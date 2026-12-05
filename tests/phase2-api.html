@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phase 2 API tests</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 1rem auto; max-width: 52rem; padding: 0 1rem; }
+    li.pass { color: #176b36; }
+    li.fail { color: #a11; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Phase 2 API tests</h1>
+  <p>Uses fictional identities, generated signing keys, and an in-memory D1 test double.</p>
+  <ol id="results"></ol>
+  <p id="summary" aria-live="polite">Running…</p>
+  <script type="module" src="./phase2-api.js"></script>
+</body>
+</html>

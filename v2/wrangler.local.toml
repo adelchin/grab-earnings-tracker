@@ -1,0 +1,14 @@
+name = "grab-earnings-v2-local-only"
+pages_build_output_dir = "./public"
+compatibility_date = "2026-12-01"
+
+[vars]
+APP_ENVIRONMENT = "staging"
+ACCESS_TEAM_DOMAIN = "https://team.cloudflareaccess.com"
+ACCESS_AUD = "fictional-v2-local-audience"
+
+[[d1_databases]]
+binding = "EARNINGS_DB"
+database_name = "grab-earnings-v2-local-only"
+database_id = "00000000-0000-4000-8000-000000000025"
+migrations_dir = "../migrations"

@@ -2,6 +2,26 @@
 
 A mobile-friendly, browser-only tracker for daily Grab driver earnings. It has no backend, framework, external API, or third-party service. Example data is not preloaded; entries come from the driver using the app.
 
+## Cloud V2 database work
+
+The approved V2 database and environment-isolation design is documented in [Phase 1: D1 schema and environments](docs/phase-1-database-and-environments.md). Phase 1 adds a versioned D1 migration and local integrity tests only; it does not deploy V2, create Cloudflare resources, or alter the V1 application.
+
+Run the local schema tests with:
+
+```powershell
+python -m unittest discover -s tests -p test_d1_schema.py -v
+```
+
+The local Phase 2 API implementation and separate Cloudflare operator instructions are documented in [Secure REST API and identity](docs/phase-2-api-and-identity.md) and [Manual Cloudflare setup](docs/phase-2-cloudflare-setup.md). Phase 2 adds an isolated Pages Functions project under `v2/`; it does not change V1 or create cloud resources.
+
+Run the API test harness by starting Python's built-in server:
+
+```powershell
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Then open `http://127.0.0.1:8000/tests/phase2-api.html`. The test uses fictional identities, generated in-memory test keys, and a D1 test double. It does not connect to Cloudflare and is not a substitute for staging acceptance testing.
+
 ## Run it
 
 Open `index.html` in a modern browser. No installation or build step is required.
