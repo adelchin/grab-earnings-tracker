@@ -3,6 +3,16 @@
 const STORAGE_KEY = "grab-earnings-tracker.entries.v1";
 const TARGET_KEY = "grab-earnings-tracker.daily-target.v1";
 const DEFAULT_TARGET = 333;
+const CSV_COLUMNS = [
+  "date",
+  "gross_earnings_RM",
+  "hours_driven",
+  "petrol_cost_RM",
+  "car_rental_RM",
+  "other_expenses_RM",
+  "net_earnings_RM",
+  "net_earnings_per_hour_RM"
+];
 
 const entryForm = document.querySelector("#entry-form");
 const targetForm = document.querySelector("#target-form");
@@ -12,6 +22,15 @@ const entryError = document.querySelector("#entry-error");
 const targetMessage = document.querySelector("#target-message");
 const targetInput = document.querySelector("#daily-target");
 const exportButton = document.querySelector("#export-csv");
+const importButton = document.querySelector("#import-csv");
+const importFileInput = document.querySelector("#import-file");
+const importBackupNote = document.querySelector(".import-backup-note");
+const importPreview = document.querySelector("#import-preview");
+const importPreviewSummary = document.querySelector("#import-preview-summary");
+const importError = document.querySelector("#import-error");
+const importRecordsList = document.querySelector("#import-records");
+const confirmImportButton = document.querySelector("#confirm-import");
+const entryFormControls = entryForm.querySelectorAll("input, button");
 
 const moneyFormatter = new Intl.NumberFormat("en-MY", {
   minimumFractionDigits: 2,
@@ -28,6 +47,144 @@ function calculateEarnings(entry) {
     net,
     netPerHour: entry.hours > 0 ? net / entry.hours : null
   };
+}
+
+function parseCsvRows(text) {
+  const csv = text.replace(/^\uFEFF/, "");
+  const rows = [];
+  let row = [];
+  let field = "";
+  let inQuotes = false;
+  let afterQuote = false;
+
+  function finishRow() {
+    row.push(field);
+    rows.push(row);
+    row = [];
+    field = "";
+    afterQuote = false;
+  }
+
+  for (let index = 0; index < csv.length; index += 1) {
+    const character = csv[index];
+    if (inQuotes) {
+      if (character === '"') {
+        if (csv[index + 1] === '"') {
+          field += '"';
+          index += 1;
+        } else {
+          inQuotes = false;
+          afterQuote = true;
+        }
+      } else {
+        field += character;
+      }
+      continue;
+    }
+
+    if (afterQuote) {
+      if (character === ",") {
+        row.push(field);
+        field = "";
+        afterQuote = false;
+      } else if (character === "\r" || character === "\n") {
+        if (character === "\r" && csv[index + 1] === "\n") index += 1;
+        finishRow();
+      } else {
+        throw new Error(`Unexpected character after a quoted value at character ${index + 1}.`);
+      }
+      continue;
+    }
+
+    if (character === '"') {
+      if (field.length !== 0) {
+        throw new Error(`Unexpected quote at character ${index + 1}.`);
+      }
+      inQuotes = true;
+    } else if (character === ",") {
+      row.push(field);
+      field = "";
+    } else if (character === "\r" || character === "\n") {
+      if (character === "\r" && csv[index + 1] === "\n") index += 1;
+      finishRow();
+    } else {
+      field += character;
+    }
+  }
+
+  if (inQuotes) throw new Error("The CSV ends inside a quoted value.");
+  if (afterQuote || field.length > 0 || row.length > 0) finishRow();
+  return rows;
+}
+
+function parseCsvNumber(value, label, allowNegative) {
+  const normalized = value.trim();
+  const pattern = allowNegative ? /^-?\d+(?:\.\d{1,2})?$/ : /^\d+(?:\.\d{1,2})?$/;
+  if (!pattern.test(normalized)) {
+    throw new Error(`${label} must be a number with no more than two decimal places.`);
+  }
+
+  const number = Number(normalized);
+  if (!Number.isFinite(number) || (!allowNegative && number < 0)) {
+    throw new Error(`${label} must be a finite number of zero or more.`);
+  }
+  return number;
+}
+
+function parseCsvEntries(text) {
+  const rows = parseCsvRows(text);
+  if (rows.length < 2 || rows[0].length !== CSV_COLUMNS.length
+    || !CSV_COLUMNS.every((column, index) => rows[0][index] === column)) {
+    throw new Error("CSV headers do not match an exported earnings file.");
+  }
+
+  return rows.slice(1).map((row, index) => {
+    const rowNumber = index + 2;
+    if (row.length !== CSV_COLUMNS.length) {
+      throw new Error(`CSV row ${rowNumber} must contain exactly ${CSV_COLUMNS.length} columns.`);
+    }
+
+    const date = row[0].trim();
+    if (!isValidDateString(date)) {
+      throw new Error(`CSV row ${rowNumber} has an invalid date.`);
+    }
+
+    const entry = {
+      id: newEntryId(),
+      date,
+      gross: parseCsvNumber(row[1], `Gross earnings on row ${rowNumber}`, false),
+      hours: parseCsvNumber(row[2], `Hours driven on row ${rowNumber}`, false),
+      petrol: parseCsvNumber(row[3], `Petrol cost on row ${rowNumber}`, false),
+      rental: parseCsvNumber(row[4], `Car rental cost on row ${rowNumber}`, false),
+      other: parseCsvNumber(row[5], `Other expenses on row ${rowNumber}`, false)
+    };
+    const { net, netPerHour } = calculateEarnings(entry);
+    if (!Number.isFinite(net)) {
+      throw new Error(`Calculated net earnings on row ${rowNumber} are outside the supported range.`);
+    }
+
+    const importedNet = parseCsvNumber(row[6], `Net earnings on row ${rowNumber}`, true);
+    if (importedNet !== Number(net.toFixed(2))) {
+      throw new Error(`Net earnings on row ${rowNumber} do not match its input values.`);
+    }
+
+    const importedRateText = row[7].trim();
+    if (netPerHour === null) {
+      if (importedRateText !== "") {
+        throw new Error(`Net earnings per hour on row ${rowNumber} must be blank when hours are zero.`);
+      }
+    } else {
+      if (!Number.isFinite(netPerHour)) {
+        throw new Error(`Calculated net earnings per hour on row ${rowNumber} are outside the supported range.`);
+      }
+      const importedRate = parseCsvNumber(importedRateText, `Net earnings per hour on row ${rowNumber}`, true);
+      if (importedRate !== Number(netPerHour.toFixed(2))) {
+        throw new Error(`Net earnings per hour on row ${rowNumber} do not match its input values.`);
+      }
+    }
+
+    return entry;
+  });
 }
 
 function isValidDateString(date) {
@@ -228,6 +385,8 @@ function renderEntry(entry, target) {
 
 let entries = [];
 let target = DEFAULT_TARGET;
+let storageRecoveryRequired = false;
+let pendingImport = null;
 
 function render() {
   renderSummary(
@@ -251,15 +410,26 @@ function render() {
   const sortedEntries = [...entries].sort((a, b) =>
     b.date.localeCompare(a.date) || b.id.localeCompare(a.id)
   );
-  document.querySelector("#entry-count").textContent =
-    `${sortedEntries.length} ${sortedEntries.length === 1 ? "entry" : "entries"}`;
+  document.querySelector("#entry-count").textContent = storageRecoveryRequired
+    ? "Unavailable"
+    : `${sortedEntries.length} ${sortedEntries.length === 1 ? "entry" : "entries"}`;
 
   if (sortedEntries.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
     empty.append(
-      createTextElement("strong", "", "No entries yet"),
-      createTextElement("p", "", "Add your first day of driving to see your earnings here.")
+      createTextElement(
+        "strong",
+        "",
+        storageRecoveryRequired ? "Saved entries need recovery" : "No entries yet"
+      ),
+      createTextElement(
+        "p",
+        "",
+        storageRecoveryRequired
+          ? "Import a valid CSV backup to restore records. Editing is disabled to protect saved data."
+          : "Add your first day of driving to see your earnings here."
+      )
     );
     historyList.append(empty);
     return;
@@ -310,6 +480,11 @@ function deleteEntry(id) {
 
 entryForm.addEventListener("submit", (event) => {
   event.preventDefault();
+  if (storageRecoveryRequired) {
+    setAppMessage("Restore a valid CSV backup before editing saved entries.");
+    return;
+  }
+
   const entry = entryValuesFromForm();
   const validationMessage = validateEntry(entry);
   if (validationMessage) {
@@ -347,16 +522,6 @@ function csvCell(value) {
 function exportEntries() {
   if (entries.length === 0) return;
 
-  const columns = [
-    "date",
-    "gross_earnings_RM",
-    "hours_driven",
-    "petrol_cost_RM",
-    "car_rental_RM",
-    "other_expenses_RM",
-    "net_earnings_RM",
-    "net_earnings_per_hour_RM"
-  ];
   const rows = [...entries]
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((entry) => {
@@ -372,7 +537,7 @@ function exportEntries() {
         netPerHour === null ? "" : netPerHour.toFixed(2)
       ].map(csvCell).join(",");
     });
-  const csv = `\uFEFF${[columns.map(csvCell).join(","), ...rows].join("\r\n")}`;
+  const csv = `\uFEFF${[CSV_COLUMNS.map(csvCell).join(","), ...rows].join("\r\n")}`;
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
@@ -385,6 +550,128 @@ function exportEntries() {
 }
 
 exportButton.addEventListener("click", exportEntries);
+
+function findImportDateConflicts(importedEntries) {
+  const existingDates = new Set(
+    storageRecoveryRequired ? [] : entries.map((entry) => entry.date)
+  );
+  const seenDates = new Set();
+  const conflicts = new Set();
+
+  importedEntries.forEach((entry) => {
+    if (seenDates.has(entry.date) || existingDates.has(entry.date)) {
+      conflicts.add(entry.date);
+    }
+    seenDates.add(entry.date);
+  });
+  return [...conflicts].sort();
+}
+
+function formatImportConflictMessage(conflicts) {
+  const dates = conflicts.slice(0, 5).map(formatDate).join(", ");
+  const remainder = conflicts.length > 5 ? ` and ${conflicts.length - 5} more` : "";
+  return `Duplicate dates found: ${dates}${remainder}. Nothing will be imported.`;
+}
+
+function rejectImportIfDateConflicts(importedEntries) {
+  const conflicts = findImportDateConflicts(importedEntries);
+  if (conflicts.length === 0) return false;
+
+  importError.textContent =
+    `The entries changed after preview. ${formatImportConflictMessage(conflicts)} Existing records were not changed.`;
+  importPreviewSummary.textContent = "Choose another CSV or cancel this preview.";
+  confirmImportButton.disabled = true;
+  pendingImport = null;
+  return true;
+}
+
+function renderImportPreview(importedEntries, conflicts) {
+  importRecordsList.replaceChildren();
+  importedEntries.forEach((entry) => {
+    const net = calculateEarnings(entry).net;
+    const row = document.createElement("li");
+    row.append(
+      createTextElement("span", "", formatDate(entry.date)),
+      createTextElement("span", "", `${formatMoney(net)} · ${entry.hours} hrs`)
+    );
+    importRecordsList.append(row);
+  });
+
+  importPreviewSummary.textContent = storageRecoveryRequired
+    ? `${importedEntries.length} valid records. Confirming will replace unreadable saved records with this CSV.`
+    : `${importedEntries.length} valid records will be added to your existing entries.`;
+  importError.textContent = conflicts.length > 0 ? formatImportConflictMessage(conflicts) : "";
+  confirmImportButton.disabled = importedEntries.length === 0 || conflicts.length > 0;
+  pendingImport = importedEntries.length > 0 && conflicts.length === 0 ? importedEntries : null;
+}
+
+importButton.addEventListener("click", () => importFileInput.click());
+
+importFileInput.addEventListener("change", async () => {
+  const file = importFileInput.files[0];
+  importFileInput.value = "";
+  if (!file) return;
+
+  pendingImport = null;
+  confirmImportButton.disabled = true;
+  importPreview.hidden = false;
+  importRecordsList.replaceChildren();
+  importError.textContent = "";
+  importPreviewSummary.textContent = `Reading ${file.name}…`;
+
+  try {
+    const importedEntries = parseCsvEntries(await file.text());
+    const conflicts = findImportDateConflicts(importedEntries);
+    renderImportPreview(importedEntries, conflicts);
+  } catch (error) {
+    importPreviewSummary.textContent = "The file could not be imported. No saved records were changed.";
+    importError.textContent = error.message;
+  }
+});
+
+document.querySelector("#cancel-import").addEventListener("click", () => {
+  pendingImport = null;
+  confirmImportButton.disabled = true;
+  importPreview.hidden = true;
+  importRecordsList.replaceChildren();
+  importError.textContent = "";
+  importPreviewSummary.textContent = "";
+  importButton.focus();
+});
+
+confirmImportButton.addEventListener("click", () => {
+  if (!pendingImport || importError.textContent) return;
+
+  const isRecovery = storageRecoveryRequired;
+  const importedEntries = pendingImport;
+  if (rejectImportIfDateConflicts(importedEntries)) return;
+
+  if (isRecovery && !window.confirm(
+    `Restore ${importedEntries.length} record${importedEntries.length === 1 ? "" : "s"}? The saved records cannot be read and will be replaced. This backup may not contain your most recent records. Continue?`
+  )) {
+    return;
+  }
+
+  if (rejectImportIfDateConflicts(importedEntries)) return;
+
+  const updatedEntries = isRecovery ? importedEntries : [...entries, ...importedEntries];
+  try {
+    saveEntries(updatedEntries);
+  } catch (error) {
+    importError.textContent = `Import failed. Existing saved records were preserved: ${error.message}`;
+    return;
+  }
+
+  entries = updatedEntries;
+  storageRecoveryRequired = false;
+  entryFormControls.forEach((control) => { control.disabled = false; });
+  resetEntryForm();
+  pendingImport = null;
+  importPreview.hidden = true;
+  render();
+  setAppMessage(`${importedEntries.length} records ${isRecovery ? "restored" : "imported"}.`);
+  importButton.focus();
+});
 
 targetForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -408,29 +695,23 @@ targetForm.addEventListener("submit", (event) => {
 function initialize() {
   try {
     entries = loadEntries();
-    target = loadTarget();
-    render();
   } catch (error) {
-    setAppMessage(`Could not load saved data: ${error.message}`);
-    targetInput.value = DEFAULT_TARGET.toFixed(2);
-    renderSummary(
-      [],
-      "week",
-      document.querySelector("#week-net"),
-      document.querySelector("#week-detail"),
-      document.querySelector("#week-rate")
-    );
-    renderSummary(
-      [],
-      "month",
-      document.querySelector("#month-net"),
-      document.querySelector("#month-detail"),
-      document.querySelector("#month-rate")
-    );
-    historyList.append(
-      createTextElement("p", "empty-state", "Saved data could not be loaded. Please check this browser's local storage.")
-    );
+    entries = [];
+    storageRecoveryRequired = true;
+    entryFormControls.forEach((control) => { control.disabled = true; });
+    importBackupNote.textContent =
+      "Saved entries cannot be read. Import a valid CSV backup to recover; confirming the restore replaces unreadable records.";
+    setAppMessage(`Could not load saved earnings: ${error.message}`);
   }
+
+  try {
+    target = loadTarget();
+  } catch (error) {
+    target = DEFAULT_TARGET;
+    targetMessage.textContent = `Could not load saved target: ${error.message}. The default RM333 target is in use.`;
+  }
+
+  render();
 }
 
 initialize();

@@ -118,9 +118,22 @@
           </div>
           <div class="history-tools">
             <span class="entry-count" id="entry-count">0 entries</span>
+            <button class="button button-small button-quiet" id="import-csv" type="button">Import CSV</button>
+            <input id="import-file" type="file" accept=".csv,text/csv" hidden>
             <button class="button button-small export-button" id="export-csv" type="button" disabled>Export CSV</button>
           </div>
         </div>
+        <p class="import-backup-note">Before importing, export a CSV backup. Imports add records; any date conflict blocks the entire import.</p>
+        <section class="import-preview" id="import-preview" aria-labelledby="import-preview-title" hidden>
+          <div class="import-preview-heading">
+            <h3 id="import-preview-title">Review CSV import</h3>
+            <button class="text-button" id="cancel-import" type="button">Cancel</button>
+          </div>
+          <p class="import-preview-summary" id="import-preview-summary" aria-live="polite"></p>
+          <p class="import-error" id="import-error" role="alert"></p>
+          <ul class="import-records" id="import-records"></ul>
+          <button class="button" id="confirm-import" type="button" disabled>Confirm import</button>
+        </section>
         <div class="history-list" id="history-list" aria-live="polite"></div>
       </section>
     </div>
