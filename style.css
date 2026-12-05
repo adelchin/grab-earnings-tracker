@@ -346,6 +346,72 @@ a:focus-visible {
   gap: 8px;
 }
 
+.import-backup-note {
+  margin: -5px 0 13px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.import-preview {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid #cfe7d9;
+  border-radius: 10px;
+  background: #f7fcf9;
+}
+
+.import-preview-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.import-preview-heading h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.import-preview-summary,
+.import-error {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+
+.import-error {
+  color: var(--red);
+}
+
+.import-error:empty {
+  display: none;
+}
+
+.import-records {
+  display: grid;
+  gap: 5px;
+  max-height: 210px;
+  margin: 0 0 12px;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.import-records li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 11px;
+}
+
+.import-records li span:last-child {
+  color: var(--muted);
+  text-align: right;
+}
+
 .export-button:disabled {
   background: #dce5df;
   color: #78857d;

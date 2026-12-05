@@ -15,6 +15,7 @@ Open `index.html` in a modern browser. No installation or build step is required
 - View current Monday-to-Sunday and calendar-month net totals, driving hours, and weighted net earnings per hour.
 - Edit or delete saved entries.
 - Export earnings records as a CSV backup.
+- Import a previously exported CSV after reviewing its records. Normal imports add records and reject duplicate dates; when saved entries are unreadable, a confirmed restore replaces them.
 - Save entries and the target in this browser's `localStorage`.
 
 ## Calculations
@@ -25,6 +26,7 @@ Open `index.html` in a modern browser. No installation or build step is required
 - CSV exports include the recorded inputs and calculated net/hour; net/hour is blank for records with zero driving hours.
 
 All monetary amounts are displayed in Malaysian Ringgit (RM). Values must be zero or greater. Deleting an entry requires confirmation.
+Import accepts the CSV structure produced by this app. It checks the headers, rows, dates, numeric values, and calculated columns before showing a preview. Existing date conflicts block the whole import. The app recommends exporting a backup before importing.
 
 ## Test plan
 
@@ -37,8 +39,16 @@ Use fictional values during manual testing.
 5. **Duplicate prevention:** Save one record for a date, then try saving another record for the same date. Confirm the second is rejected; edit the original to change its values.
 6. **Editing:** Edit an entry and verify the history and summaries update. Try changing its date to one already used and confirm the edit is rejected.
 7. **Deletion:** Choose Delete and dismiss the confirmation to keep the record; choose Delete again and confirm it to remove the record and update summaries.
-8. **CSV export:** Export records and check the downloaded CSV includes the original inputs and calculated net/hour. Confirm the export button is disabled when there are no records.
-9. **Persistence:** Save an entry and a different target, reload the page, and confirm both remain.
+8. **CSV export and restore:** Export one fictional record and check the downloaded CSV includes the original inputs and calculated net/hour. Delete that record, import the saved CSV, review the preview, and confirm it; check the record is restored. Confirm the export button is disabled when there are no records.
+9. **Import validation and duplicates:** Try a wrong header, malformed row, invalid date, negative/over-precision amount, inconsistent calculated net, duplicate dates within the CSV, and a date already in the app. Confirm import is blocked and existing entries remain unchanged.
+10. **Recovery:** In a disposable browser profile, save an exported CSV, corrupt the `grab-earnings-tracker.entries.v1` value in browser storage, then reload. Confirm entry editing is disabled, import a valid backup, review the replacement warning, and restore. Also try an invalid file and confirm the unreadable stored value is not replaced.
+11. **Persistence:** Save an entry and a different target, reload the page, and confirm both remain. Confirm an imported record also remains after reload.
+12. **Mobile preview:** At a phone-sized viewport, select a CSV and confirm the preview is readable and scrollable before import.
+13. **Stale-preview regression:** Open a valid import preview, add an entry for one of its dates before confirming, then confirm. The import must be rejected, the conflict explained, and the newly saved record preserved.
+
+### Run the stale-preview regression test
+
+From the repository root, start Python's built-in static server with `python -m http.server 8000 --bind 127.0.0.1`, then open `http://127.0.0.1:8000/tests/import-stale-preview.html`. The test runs in the browser, displays PASS/FAIL, and restores the entries and target values that were present before it ran. Use a disposable browser profile if other tabs are using this local origin.
 
 ## Local storage limitations
 
